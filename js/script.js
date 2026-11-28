@@ -1,4 +1,5 @@
 const pvpSeriesInt = 12;
+const treatNoSeriesAsStale = false // set to true at start of a new series; saves without a series number then count as stale
 const pvpSeriesStart = new Date("08 Sept 2026 12:00:00 UTC")
 // const pvpSeriesEnd = new Date("15 Sept 2026 12:00:00 UTC") // test date
 const pvpSeriesEnd = new Date("19 Feb 2027 12:00:00 UTC")
@@ -31,18 +32,20 @@ function loadInputData() {
   const inputData =
     JSON.parse(localStorage.getItem("MalmstoneXPCalculator")) || {};
   for (const inputId in inputData) {
-    if (inputData.hasOwnProperty(inputId)) {
+    if (inputData.hasOwnProperty(inputId) && inputId !== "pvpSeries") {
       document.getElementById(inputId).value = inputData[inputId];
     }
   }
 }
 
 // Function to save input data to localStorage
-function saveInputData() {
+function saveInputData(overwriteSeries = false) {
+  const stored = JSON.parse(localStorage.getItem("MalmstoneXPCalculator")) || {};
   const inputData = {
     currentLevel: document.getElementById("currentLevel").value,
     goalLevel: document.getElementById("goalLevel").value,
     currentProgress: document.getElementById("currentProgress").value,
+    pvpSeries: overwriteSeries ? pvpSeriesInt : (stored.pvpSeries ?? (treatNoSeriesAsStale ? undefined : pvpSeriesInt)),
   };
   localStorage.setItem("MalmstoneXPCalculator", JSON.stringify(inputData));
 }
@@ -61,7 +64,7 @@ function eventHandler_currentLevel(value) {
 }
 
 // Function to calculate XP
-function calculateXP() {
+function calculateXP(overwriteSeries = false) {
   // Retrieve input values from DOM elements
   const current_level = parseInt(element_currentLevel.value);
   const goal_level = parseInt(element_goalLevel.value);
@@ -123,7 +126,7 @@ function calculateXP() {
 
   // Display the results in the "output" div
 
-  summary = `
+  let summary = `
         <p>
             You need <label>${exp}</label> XP to reach level <label>${goal_level}</label>! <br/>`
   if (daysLeftOfSeries > fltotal_DailyLose) {
@@ -161,7 +164,7 @@ function calculateXP() {
     `;
 
   // Save input data to localStorage
-  saveInputData();
+  saveInputData(overwriteSeries);
 }
 
 function copyImportExportString() {
@@ -201,6 +204,7 @@ function importData() {
     calculateXP();
     statusEl.style.color = "var(--color-success, green)";
     statusEl.textContent = "✔ Import successful!";
+    checkSeriesStatus();
   } catch (e) {
     statusEl.style.color = "var(--color-error, red)";
     statusEl.textContent =
@@ -208,15 +212,83 @@ function importData() {
   }
 }
 
+function showModal({ title, message, confirmText, cancelText, onConfirm }) {
+  const dialog = document.getElementById("appModal");
+  const confirmBtn = document.getElementById("modalConfirm");
+  const cancelBtn = document.getElementById("modalCancel");
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalMessage").textContent = message;
+  confirmBtn.textContent = confirmText;
+  cancelBtn.textContent = cancelText;
+  confirmBtn.onclick = () => {
+    dialog.close();
+    onConfirm();
+  };
+  cancelBtn.onclick = () => dialog.close();
+  dialog.showModal();
+}
+
+function applyReset() {
+  const reset = {
+    currentLevel: "1",
+    currentProgress: "0",
+    goalLevel: "25",
+    pvpSeries: pvpSeriesInt,
+  };
+  localStorage.setItem("MalmstoneXPCalculator", JSON.stringify(reset));
+  loadInputData();
+  calculateXP();
+}
+
 function resetData() {
-  // TODO: Present confirmation dialog
-  // If OK, reset to defaults
-  var reset = {
-    "currentLevel": "1",
-    "currentProgress": "0",
-    "goalLevel": "25",
+  showModal({
+    title: "Reset saved data?",
+    message: "This clears your current level, goal level, and current XP.",
+    confirmText: "Reset",
+    cancelText: "Cancel",
+    onConfirm: applyReset,
+  });
+}
+
+function isSeriesStale() {
+  const stored = JSON.parse(localStorage.getItem("MalmstoneXPCalculator")) || {};
+  if (Object.keys(stored).length === 0) return false;
+  if (stored.pvpSeries === undefined) return treatNoSeriesAsStale;
+  return Number(stored.pvpSeries) !== pvpSeriesInt;
+}
+
+function onCalculate() {
+  if (!isSeriesStale()) {
+    calculateXP();
+    return;
   }
-  localStorage.setItem("MalmstoneXPCalculator", JSON.stringify(reset))
+  showModal({
+    title: "Overwrite saved data?",
+    message: `Your saved progress is from an earlier PVP Series.\nCalculating will overwrite it with your current entries for Series ${pvpSeriesInt}.`,
+    confirmText: "Overwrite",
+    cancelText: "Cancel",
+    onConfirm: () => calculateXP(true),
+  });
+}
+
+function checkSeriesStatus() {
+  const stored = JSON.parse(localStorage.getItem("MalmstoneXPCalculator")) || {};
+  if (Object.keys(stored).length === 0) return;
+  if (stored.pvpSeries === undefined && !treatNoSeriesAsStale) {
+    stored.pvpSeries = pvpSeriesInt;
+    localStorage.setItem("MalmstoneXPCalculator", JSON.stringify(stored));
+    return;
+  }
+  if (Number(stored.pvpSeries) === pvpSeriesInt) return;
+  const oldSeries =
+    stored.pvpSeries === undefined ? "" : `(Series ${stored.pvpSeries})`;
+  showModal({
+    title: "PVP Series Data Expired",
+    message: `Your current save is from an earlier PVP Series ${oldSeries}.\nWould you like to reset your save for Series ${pvpSeriesInt}?`,
+    confirmText: "Reset",
+    cancelText: "Keep for now",
+    onConfirm: applyReset,
+  });
 }
 
 function updatePVPSeriesInfo() {
@@ -244,6 +316,7 @@ updatePVPSeriesInfo()
 
 // Load input data from localStorage on page load
 loadInputData();
+checkSeriesStatus();
 
 // Call calculateXP() on the first load
 calculateXP();

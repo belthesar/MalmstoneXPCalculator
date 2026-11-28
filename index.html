@@ -70,8 +70,8 @@
             </p>
         </div>
         <footer class="is-center">
-            <button type="button", class="button" onclick="calculateXP()">Calculate</button>
-            <!--<button type="button", class="button warning" onclick="resetData()">Reset</button>-->
+            <button type="button" class="button" onclick="onCalculate()">Calculate</button>
+            <button type="button" class="button warning" onclick="resetData()">Reset</button>
         </footer>
     </div>
 
@@ -146,6 +146,25 @@
             </p>
         </div>
     </div>
+
+    <dialog id="appModal" class="modal">
+        <div class="container card">
+            <header>
+                <h1 id="modalTitle"></h1>
+            </header>
+            <div class="container inner">
+              <div class="row">
+                <div class="col">
+                  <p id="modalMessage"></p>
+                </div>
+             </div>
+            </div>
+            <footer class="is-center">
+                <button type="button" class="button" id="modalCancel"></button>
+                <button type="button" class="button warning" id="modalConfirm"></button>
+            </footer>
+        </div>
+    </dialog>
 
     <script src="js/script.js"></script>
 

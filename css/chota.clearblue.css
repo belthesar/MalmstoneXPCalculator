@@ -15,7 +15,6 @@
 
   --clearBlue_warningBackground: rgba(153, 35, 34, 1);
   --clearBlue_warningBorderOuter: rgba(90, 20, 20, 1);
-  --clearBlue_warningOuter: rgba();
 
   --clearBlue_containerBackground: #1b294e;
   --clearBlue_contentBackground: #254888;
@@ -214,6 +213,37 @@ button.button {
     0 0.1rem 0.1rem 0.1rem var(--clearBlue_toggleShadow);
   padding: 0.5rem 2rem;
   border-radius: 1px;
+}
+
+dialog.modal {
+  width: 48rem;
+  max-width: 90vw;
+  padding: 0;
+  margin: auto;
+  color: inherit;
+  background: transparent;
+  border: none;
+}
+
+dialog.modal::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+dialog.modal > div.container.card {
+  width: 100%;
+  height: auto;
+  margin-bottom: 0;
+}
+
+dialog.modal #modalMessage {
+  white-space: pre-line;
+}
+
+dialog.modal footer {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
 }
 
 button.warning {
